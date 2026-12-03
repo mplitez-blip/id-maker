@@ -124,7 +124,9 @@ app.get('/api/templates', async (c) => {
   await ensureSampleTemplatesSeeded(c.env.DB);
 
   const { results } = await c.env.DB.prepare(
-    'SELECT id, name, description, orientation, width_mm, height_mm, front_json, back_json, is_sample, created_at, updated_at FROM templates ORDER BY is_sample DESC, updated_at DESC'
+    `SELECT id, name, description, orientation, width_mm, height_mm, front_json, back_json, is_sample, created_at, updated_at
+     FROM templates
+     ORDER BY CASE WHEN id = 'default-bnhs-green-portrait' THEN 0 ELSE 1 END, is_sample DESC, updated_at DESC`
   ).all<{
     id: string;
     name: string;
