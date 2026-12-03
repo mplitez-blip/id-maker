@@ -1,10 +1,8 @@
-import type { IdTemplate, SessionCode } from '../types/template';
+import type { IdTemplate } from '../types/template';
 
 export interface AuthState {
   authenticated: boolean;
-  role?: 'admin' | 'teacher';
-  sessionCode?: string;
-  schoolYear?: string;
+  role?: 'admin';
 }
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
@@ -32,15 +30,6 @@ export const api = {
       body: JSON.stringify({ password }),
     }),
 
-  teacherSession: (code: string) =>
-    request<{ ok: boolean; role: 'teacher'; sessionCode: string; schoolYear: string; label: string }>(
-      '/api/auth/teacher-session',
-      {
-        method: 'POST',
-        body: JSON.stringify({ code }),
-      }
-    ),
-
   logout: () => request<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
 
   getTemplates: () => request<{ templates: IdTemplate[] }>('/api/templates'),
@@ -53,25 +42,6 @@ export const api = {
 
   deleteTemplate: (id: string) =>
     request<{ ok: boolean }>(`/api/templates/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-    }),
-
-  getSessionCodes: () => request<{ codes: SessionCode[] }>('/api/session-codes'),
-
-  createSessionCode: (payload: { code?: string; label: string; schoolYear: string }) =>
-    request<{ ok: boolean; code: string }>('/api/session-codes', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-
-  toggleSessionCode: (code: string, isActive: boolean) =>
-    request<{ ok: boolean }>(`/api/session-codes/${encodeURIComponent(code)}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ isActive }),
-    }),
-
-  deleteSessionCode: (code: string) =>
-    request<{ ok: boolean }>(`/api/session-codes/${encodeURIComponent(code)}`, {
       method: 'DELETE',
     }),
 

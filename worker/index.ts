@@ -90,61 +90,6 @@ app.post('/api/auth/admin-login', async (c) => {
   return c.json({ ok: true, role: 'admin' });
 });
 
-app.post('/api/auth/teacher-session', async (c) => {
-  const secret = getSessionSecret(c.env);
-  if (!secret) {
-    return c.json({ error: 'Server SESSION_SECRET not configured.' }, 503);
-  }
-
-  const body = await c.req.json<{ code?: string }>().catch(() => ({} as { code?: string }));
-  const code = (body.code ?? '').trim().toUpperCase();
-  if (!code) {
-    return c.json({ error: 'Session code is required' }, 400);
-  }
-
-  const row = await c.env.DB.prepare(
-    'SELECT code, label, school_year, is_active, expires_at FROM session_codes WHERE code = ?'
-  )
-    .bind(code)
-    .first<{
-      code: string;
-      label: string;
-      school_year: string;
-      is_active: number;
-      expires_at: string | null;
-    }>();
-
-  if (!row || row.is_active !== 1) {
-    return c.json({ error: 'Invalid or inactive session code' }, 401);
-  }
-  if (row.expires_at && new Date(row.expires_at).getTime() < Date.now()) {
-    return c.json({ error: 'This session code has expired' }, 401);
-  }
-
-  const payload: SessionPayload = {
-    role: 'teacher',
-    sessionCode: row.code,
-    schoolYear: row.school_year,
-    exp: Date.now() + 1000 * 60 * 60 * 8, // 8 hours
-  };
-  const token = await signSessionToken(payload, secret);
-  setCookie(c, getCookieName(), token, {
-    httpOnly: true,
-    sameSite: 'Lax',
-    path: '/',
-    maxAge: 60 * 60 * 8,
-    secure: c.req.url.startsWith('https://'),
-  });
-
-  return c.json({
-    ok: true,
-    role: 'teacher',
-    sessionCode: row.code,
-    schoolYear: row.school_year,
-    label: row.label,
-  });
-});
-
 app.post('/api/auth/logout', (c) => {
   deleteCookie(c, getCookieName(), { path: '/' });
   return c.json({ ok: true });
@@ -176,9 +121,6 @@ async function ensureSampleTemplatesSeeded(db: D1Database) {
 }
 
 app.get('/api/templates', async (c) => {
-  const session = c.get('session');
-  if (!session) return c.json({ error: 'Unauthorized' }, 401);
-
   await ensureSampleTemplatesSeeded(c.env.DB);
 
   const { results } = await c.env.DB.prepare(
@@ -262,78 +204,7 @@ app.delete('/api/templates/:id', async (c) => {
   return c.json({ ok: true });
 });
 
-// Session code management (Admin only)
-app.get('/api/session-codes', async (c) => {
-  const session = c.get('session');
-  if (!session || session.role !== 'admin') {
-    return c.json({ error: 'Admin access required' }, 403);
-  }
-  const { results } = await c.env.DB.prepare(
-    'SELECT code, label, school_year, is_active, expires_at, created_at FROM session_codes ORDER BY created_at DESC'
-  ).all<{
-    code: string;
-    label: string;
-    school_year: string;
-    is_active: number;
-    expires_at: string | null;
-    created_at: string;
-  }>();
-
-  return c.json({
-    codes: results.map((r) => ({
-      code: r.code,
-      label: r.label,
-      schoolYear: r.school_year,
-      isActive: r.is_active === 1,
-      expiresAt: r.expires_at,
-      createdAt: r.created_at,
-    })),
-  });
-});
-
-app.post('/api/session-codes', async (c) => {
-  const session = c.get('session');
-  if (!session || session.role !== 'admin') {
-    return c.json({ error: 'Admin access required' }, 403);
-  }
-  const body = await c.req.json<{ code?: string; label: string; schoolYear?: string; expiresAt?: string | null }>();
-  const code = (body.code?.trim() || `DEPED-${crypto.randomUUID().slice(0, 6)}`).toUpperCase();
-  const label = body.label?.trim() || 'Teacher Session';
-  const schoolYear = body.schoolYear?.trim() || '2026-2027';
-
-  await c.env.DB.prepare(
-    'INSERT INTO session_codes (code, label, school_year, is_active, expires_at) VALUES (?, ?, ?, 1, ?)'
-  )
-    .bind(code, label, schoolYear, body.expiresAt ?? null)
-    .run();
-
-  return c.json({ ok: true, code });
-});
-
-app.patch('/api/session-codes/:code', async (c) => {
-  const session = c.get('session');
-  if (!session || session.role !== 'admin') {
-    return c.json({ error: 'Admin access required' }, 403);
-  }
-  const code = c.req.param('code').toUpperCase();
-  const body = await c.req.json<{ isActive: boolean }>();
-  await c.env.DB.prepare('UPDATE session_codes SET is_active = ? WHERE code = ?')
-    .bind(body.isActive ? 1 : 0, code)
-    .run();
-  return c.json({ ok: true });
-});
-
-app.delete('/api/session-codes/:code', async (c) => {
-  const session = c.get('session');
-  if (!session || session.role !== 'admin') {
-    return c.json({ error: 'Admin access required' }, 403);
-  }
-  const code = c.req.param('code').toUpperCase();
-  await c.env.DB.prepare('DELETE FROM session_codes WHERE code = ?').bind(code).run();
-  return c.json({ ok: true });
-});
-
-// Template Asset upload/download (R2 - private, gated by session)
+// Template Asset upload/download (R2)
 app.post('/api/assets', async (c) => {
   const session = c.get('session');
   if (!session || session.role !== 'admin') {
@@ -360,9 +231,6 @@ app.post('/api/assets', async (c) => {
 });
 
 app.get('/api/assets/*', async (c) => {
-  const session = c.get('session');
-  if (!session) return c.json({ error: 'Unauthorized' }, 401);
-
   const key = c.req.path.replace(/^\/api\/assets\//, '');
   if (!key || key.includes('..')) {
     return c.json({ error: 'Invalid asset key' }, 400);
@@ -373,7 +241,7 @@ app.get('/api/assets/*', async (c) => {
 
   const headers = new Headers();
   obj.writeHttpMetadata(headers);
-  headers.set('Cache-Control', 'private, max-age=3600');
+  headers.set('Cache-Control', 'public, max-age=3600');
   return new Response(obj.body, { headers });
 });
 

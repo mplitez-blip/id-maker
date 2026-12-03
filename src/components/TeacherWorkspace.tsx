@@ -8,7 +8,8 @@ import {
   Trash2,
   UserPlus,
   AlertTriangle,
-  LogOut,
+  Settings,
+  Eraser,
 } from 'lucide-react';
 import type { IdTemplate } from '../types/template';
 import type { MappingField, PhotoFileItem, Sf1ParseResult, StudentRecord } from '../types/student';
@@ -22,9 +23,8 @@ import { extractFilesFromDrop, matchPhotosToStudents } from '../lib/photoMatcher
 import { IdPreviewPrintPanel } from './IdPreviewPrintPanel';
 
 interface Props {
-  sessionCode: string;
-  schoolYear: string;
-  onExit: () => void;
+  schoolYear?: string;
+  onOpenAdmin: () => void;
 }
 
 const MAPPING_OPTIONS: Array<{ value: MappingField; label: string }> = [
@@ -44,7 +44,7 @@ const MAPPING_OPTIONS: Array<{ value: MappingField; label: string }> = [
   { value: 'contactNumber', label: 'Contact Number' },
 ];
 
-export function TeacherWorkspace({ sessionCode, schoolYear, onExit }: Props) {
+export function TeacherWorkspace({ schoolYear = '2026-2027', onOpenAdmin }: Props) {
   const [templates, setTemplates] = useState<IdTemplate[]>([]);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
   const [step, setStep] = useState<'students' | 'photos' | 'preview'>('students');
@@ -172,12 +172,11 @@ export function TeacherWorkspace({ sessionCode, schoolYear, onExit }: Props) {
     dialogRef.current?.close();
   };
 
-  const handleClearAndExit = async () => {
+  const handleClearData = () => {
     setStudents([]);
     setPhotos([]);
     setSf1Result(null);
-    await api.logout();
-    onExit();
+    setStep('students');
   };
 
   return (
@@ -186,15 +185,14 @@ export function TeacherWorkspace({ sessionCode, schoolYear, onExit }: Props) {
       <header className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-lg font-bold text-slate-900">Teacher ID Workspace</h1>
+            <h1 className="text-lg font-bold text-slate-900">DepEd Student ID Maker</h1>
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
               <ShieldCheck className="h-3.5 w-3.5" />
               Zero-Retention (Browser Only)
             </span>
           </div>
           <p className="text-xs text-slate-500">
-            Session: <strong>{sessionCode}</strong> • SY {schoolYear} • Student records & photos stay
-            strictly on your device.
+            Student records & photos stay strictly in your browser and are never uploaded.
           </p>
         </div>
 
@@ -211,13 +209,23 @@ export function TeacherWorkspace({ sessionCode, schoolYear, onExit }: Props) {
               </option>
             ))}
           </select>
+          {(students.length > 0 || photos.length > 0) && (
+            <button
+              type="button"
+              onClick={handleClearData}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+            >
+              <Eraser className="h-3.5 w-3.5" />
+              Clear Data
+            </button>
+          )}
           <button
             type="button"
-            onClick={handleClearAndExit}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+            onClick={onOpenAdmin}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
-            <LogOut className="h-3.5 w-3.5" />
-            Clear Data & Exit
+            <Settings className="h-3.5 w-3.5" />
+            Admin Designer
           </button>
         </div>
       </header>
