@@ -79,13 +79,126 @@ export async function compressPhotoToDataUrl(file: File, maxDim = 720): Promise<
   return canvas.toDataURL('image/jpeg', 0.88);
 }
 
-function normalizeForMatch(raw: string): string {
+function normalizeStr(raw: string): string {
   return raw
-    .replace(/\.[^/.]+$/, '') // strip extension
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '') // strip accents (Ñ -> N)
     .replace(/[_\-.,]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .toLowerCase();
+}
+
+function normalizeFileName(fileName: string): string {
+  const base = fileName.replace(/\.[^/.]+$/, '');
+  return normalizeStr(base);
+}
+
+interface SearchableStudent {
+  id: string;
+  lrn: string;
+  displayName: string;
+  lastFirstMi: string;
+  lastFirstExtMi: string;
+  lastFirst: string;
+  lastFirstFullMi: string;
+  firstMiLast: string;
+}
+
+export function buildSearchableStudents(students: StudentRecord[]): SearchableStudent[] {
+  return students.map((s) => {
+    const mi = s.middleName ? s.middleName.charAt(0) : '';
+    const last = normalizeStr(s.lastName);
+    const first = normalizeStr(s.firstName);
+    const midFull = normalizeStr(s.middleName);
+    const ext = normalizeStr(s.extName);
+    const miNorm = normalizeStr(mi);
+
+    return {
+      id: s.id,
+      lrn: s.lrn.replace(/\D/g, ''),
+      displayName: formatStudentDisplayName(s),
+      lastFirstMi: [last, first, miNorm].filter(Boolean).join(' '),
+      lastFirstExtMi: [last, first, ext, miNorm].filter(Boolean).join(' '),
+      lastFirst: [last, first, ext].filter(Boolean).join(' '),
+      lastFirstFullMi: [last, first, midFull, ext].filter(Boolean).join(' '),
+      firstMiLast: [first, miNorm, last, ext].filter(Boolean).join(' '),
+    };
+  });
+}
+
+export function matchFileNameToStudents(
+  fileName: string,
+  searchable: SearchableStudent[],
+  fuse: Fuse<SearchableStudent>
+): {
+  matchedStudentId: string | null;
+  matchScore: number;
+  candidates: Array<{ studentId: string; label: string; score: number }>;
+} {
+  const baseName = fileName.replace(/\.[^/.]+$/, '');
+  const digitsOnly = baseName.replace(/\D/g, '');
+  const normalized = normalizeFileName(fileName);
+
+  // 1. Exact LRN match in filename
+  if (digitsOnly.length >= 10) {
+    const exactLrn = searchable.find((s) => s.lrn && (digitsOnly.includes(s.lrn) || s.lrn === digitsOnly));
+    if (exactLrn) {
+      return {
+        matchedStudentId: exactLrn.id,
+        matchScore: 1,
+        candidates: [{ studentId: exactLrn.id, label: exactLrn.displayName, score: 1 }],
+      };
+    }
+  }
+
+  // 2. Exact normalized match on "LAST NAME, FIRST NAME M.I." (and variants)
+  const exactName = searchable.find(
+    (s) =>
+      normalized === s.lastFirstMi ||
+      normalized === s.lastFirstExtMi ||
+      normalized === s.lastFirst ||
+      normalized === s.lastFirstFullMi ||
+      normalized === s.firstMiLast
+  );
+  if (exactName) {
+    return {
+      matchedStudentId: exactName.id,
+      matchScore: 1,
+      candidates: [{ studentId: exactName.id, label: exactName.displayName, score: 1 }],
+    };
+  }
+
+  // 3. Fuzzy match via Fuse.js
+  const hits = fuse.search(normalized).slice(0, 4);
+  const candidates = hits.map((h) => ({
+    studentId: h.item.id,
+    label: h.item.displayName,
+    score: Math.max(0, Number((1 - (h.score ?? 1)).toFixed(2))),
+  }));
+
+  const best = candidates[0];
+  return {
+    matchedStudentId: best && best.score >= 0.45 ? best.studentId : null,
+    matchScore: best?.score ?? 0,
+    candidates,
+  };
+}
+
+export function createStudentFuse(searchable: SearchableStudent[]): Fuse<SearchableStudent> {
+  return new Fuse(searchable, {
+    keys: [
+      { name: 'lastFirstMi', weight: 2.0 },
+      { name: 'lastFirstExtMi', weight: 1.8 },
+      { name: 'lastFirst', weight: 1.5 },
+      { name: 'lastFirstFullMi', weight: 1.2 },
+      { name: 'firstMiLast', weight: 1.0 },
+      { name: 'lrn', weight: 1.5 },
+    ],
+    includeScore: true,
+    threshold: 0.55,
+    ignoreLocation: true,
+  });
 }
 
 export async function matchPhotosToStudents(
@@ -93,61 +206,21 @@ export async function matchPhotosToStudents(
   students: StudentRecord[],
   onProgress?: (done: number, total: number) => void
 ): Promise<PhotoFileItem[]> {
-  const searchable = students.map((s) => ({
-    id: s.id,
-    lrn: s.lrn.replace(/\D/g, ''),
-    displayName: formatStudentDisplayName(s),
-    firstLast: `${s.firstName} ${s.middleName} ${s.lastName}`.replace(/\s+/g, ' ').trim().toLowerCase(),
-    lastFirst: `${s.lastName} ${s.firstName} ${s.middleName}`.replace(/\s+/g, ' ').trim().toLowerCase(),
-  }));
-
-  const fuse = new Fuse(searchable, {
-    keys: ['firstLast', 'lastFirst', 'lrn'],
-    includeScore: true,
-    threshold: 0.55,
-    ignoreLocation: true,
-  });
+  const searchable = buildSearchableStudents(students);
+  const fuse = createStudentFuse(searchable);
 
   const results: PhotoFileItem[] = [];
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
     const dataUrl = await compressPhotoToDataUrl(file);
-    const baseName = file.name.replace(/\.[^/.]+$/, '');
-    const digitsOnly = baseName.replace(/\D/g, '');
-    const normalized = normalizeForMatch(file.name);
+    const match = matchFileNameToStudents(file.name, searchable, fuse);
 
-    // 1. Exact LRN match in filename
-    let exactLrnMatch = digitsOnly.length >= 10
-      ? searchable.find((s) => s.lrn && (digitsOnly.includes(s.lrn) || s.lrn === digitsOnly))
-      : undefined;
-
-    if (exactLrnMatch) {
-      results.push({
-        id: crypto.randomUUID(),
-        fileName: file.name,
-        dataUrl,
-        matchedStudentId: exactLrnMatch.id,
-        matchScore: 1,
-        candidates: [{ studentId: exactLrnMatch.id, label: exactLrnMatch.displayName, score: 1 }],
-      });
-    } else {
-      const hits = fuse.search(normalized).slice(0, 4);
-      const candidates = hits.map((h) => ({
-        studentId: h.item.id,
-        label: h.item.displayName,
-        score: Math.max(0, Number((1 - (h.score ?? 1)).toFixed(2))),
-      }));
-
-      const best = candidates[0];
-      results.push({
-        id: crypto.randomUUID(),
-        fileName: file.name,
-        dataUrl,
-        matchedStudentId: best && best.score >= 0.45 ? best.studentId : null,
-        matchScore: best?.score ?? 0,
-        candidates,
-      });
-    }
+    results.push({
+      id: crypto.randomUUID(),
+      fileName: file.name,
+      ...match,
+      dataUrl,
+    });
 
     onProgress?.(i + 1, files.length);
   }

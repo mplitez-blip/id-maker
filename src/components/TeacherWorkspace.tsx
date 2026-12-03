@@ -40,7 +40,9 @@ const MAPPING_OPTIONS: Array<{ value: MappingField; label: string }> = [
   { value: 'birthdate', label: 'Birthdate' },
   { value: 'sex', label: 'Sex' },
   { value: 'guardianName', label: 'Parent / Guardian' },
-  { value: 'address', label: 'Address' },
+  { value: 'fatherName', label: "Father's Name" },
+  { value: 'motherName', label: "Mother's Name" },
+  { value: 'address', label: 'Address (Combined)' },
   { value: 'contactNumber', label: 'Contact Number' },
 ];
 
@@ -465,8 +467,8 @@ export function TeacherWorkspace({ schoolYear = '2026-2027', onOpenAdmin }: Prop
                 : 'Drag & drop your Student Photos folder (or click to select folder)'}
             </p>
             <p className="text-xs text-slate-500">
-              Filenames like <code>DelaCruz_Juan.jpg</code> or <code>123456789012.png</code> are
-              auto-matched to your SF1 roster.
+              Filenames like <code>LAST NAME, FIRST NAME M.I..jpg</code> (e.g.{' '}
+              <code>BAJON, PRINCE KENNETH R..jpg</code>) or LRN are auto-matched to your SF1 roster.
             </p>
             <input
               ref={folderInputRef}

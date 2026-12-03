@@ -33,6 +33,8 @@ export type MappingField =
   | 'birthdate'
   | 'sex'
   | 'guardianName'
+  | 'fatherName'
+  | 'motherName'
   | 'address'
   | 'contactNumber'
   | 'ignore';
