@@ -446,5 +446,5 @@ export function buildStudentsFromSf1(
 export function formatStudentDisplayName(s: StudentRecord): string {
   const mi = s.middleName ? `${s.middleName.charAt(0).toUpperCase()}.` : '';
   const parts = [s.firstName, mi, s.lastName, s.extName].filter(Boolean);
-  return parts.join(' ').replace(/\s+/g, ' ').trim() || 'Unnamed Student';
+  return parts.join(' ').replace(/\s+/g, ' ').trim() || 'Unnamed Learner';
 }

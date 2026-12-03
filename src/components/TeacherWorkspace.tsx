@@ -21,6 +21,7 @@ import {
 } from '../lib/sf1Parser';
 import { extractFilesFromDrop, matchPhotosToStudents } from '../lib/photoMatcher';
 import { IdPreviewPrintPanel } from './IdPreviewPrintPanel';
+import { useBeforeUnload } from '../lib/useBeforeUnload';
 
 interface Props {
   schoolYear?: string;
@@ -86,6 +87,9 @@ export function TeacherWorkspace({ schoolYear = '2026-2027', onOpenAdmin }: Prop
       }
     });
   }, []);
+
+  const hasUnsavedWork = students.length > 0 || photos.length > 0 || sf1Result !== null;
+  useBeforeUnload(hasUnsavedWork);
 
   const selectedTemplate = templates.find((t) => t.id === selectedTemplateId) ?? null;
 
@@ -187,14 +191,14 @@ export function TeacherWorkspace({ schoolYear = '2026-2027', onOpenAdmin }: Prop
       <header className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-lg font-bold text-slate-900">DepEd Student ID Maker</h1>
+            <h1 className="text-lg font-bold text-slate-900">DepEd Learner ID Maker</h1>
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
               <ShieldCheck className="h-3.5 w-3.5" />
               Zero-Retention (Browser Only)
             </span>
           </div>
           <p className="text-xs text-slate-500">
-            Student records & photos stay strictly in your browser and are never uploaded.
+            Learner records & photos stay strictly in your browser and are never uploaded.
           </p>
         </div>
 
@@ -302,7 +306,7 @@ export function TeacherWorkspace({ schoolYear = '2026-2027', onOpenAdmin }: Prop
             <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white p-6 text-center shadow-xs">
               <UserPlus className="h-8 w-8 text-emerald-600" />
               <div>
-                <p className="text-sm font-semibold text-slate-900">Add Student Manually</p>
+                <p className="text-sm font-semibold text-slate-900">Add Learner Manually</p>
                 <p className="text-xs text-slate-500">For late enrollees or single-ID reprints</p>
               </div>
               <button
@@ -311,7 +315,7 @@ export function TeacherWorkspace({ schoolYear = '2026-2027', onOpenAdmin }: Prop
                 className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
               >
                 <Plus className="h-4 w-4" />
-                Add Student Form
+                Add Learner Form
               </button>
             </div>
           </div>
@@ -342,7 +346,7 @@ export function TeacherWorkspace({ schoolYear = '2026-2027', onOpenAdmin }: Prop
                     onClick={applySf1Import}
                     className="rounded-lg bg-blue-700 px-4 py-1.5 text-xs font-semibold text-white hover:bg-blue-800"
                   >
-                    Import {sf1Result.rows.length} Students
+                    Import {sf1Result.rows.length} Learners
                   </button>
                 </div>
               </div>
@@ -382,7 +386,7 @@ export function TeacherWorkspace({ schoolYear = '2026-2027', onOpenAdmin }: Prop
           {students.length > 0 && (
             <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
               <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-                <h3 className="text-sm font-bold text-slate-900">Loaded Students ({students.length})</h3>
+                <h3 className="text-sm font-bold text-slate-900">Loaded Learners ({students.length})</h3>
                 <button
                   type="button"
                   onClick={() => setStep('photos')}
@@ -432,7 +436,7 @@ export function TeacherWorkspace({ schoolYear = '2026-2027', onOpenAdmin }: Prop
                             type="button"
                             onClick={() => setStudents((prev) => prev.filter((x) => x.id !== st.id))}
                             className="text-red-500 hover:text-red-700"
-                            title="Remove student"
+                            title="Remove learner"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -464,7 +468,7 @@ export function TeacherWorkspace({ schoolYear = '2026-2027', onOpenAdmin }: Prop
             <p className="text-sm font-semibold text-slate-900">
               {matchingBusy
                 ? 'Resizing & fuzzy matching photos...'
-                : 'Drag & drop your Student Photos folder (or click to select folder)'}
+                : 'Drag & drop your Learner Photos folder (or click to select folder)'}
             </p>
             <p className="text-xs text-slate-500">
               Filenames like <code>LAST NAME, FIRST NAME M.I..jpg</code> (e.g.{' '}
@@ -565,7 +569,7 @@ export function TeacherWorkspace({ schoolYear = '2026-2027', onOpenAdmin }: Prop
             </div>
           ) : students.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-              Add at least one student in Step 1 to preview and export PDFs.
+              Add at least one learner in Step 1 to preview and export PDFs.
             </div>
           ) : (
             <IdPreviewPrintPanel template={selectedTemplate} students={students} />
@@ -580,7 +584,7 @@ export function TeacherWorkspace({ schoolYear = '2026-2027', onOpenAdmin }: Prop
         className="m-auto w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
       >
         <h2 id="manual-student-title" className="mb-4 text-base font-bold text-slate-900">
-          Add Student Manually
+          Add Learner Manually
         </h2>
         <form onSubmit={handleAddManualStudent} className="grid grid-cols-2 gap-3 text-xs">
           <label className="col-span-2">
@@ -691,7 +695,7 @@ export function TeacherWorkspace({ schoolYear = '2026-2027', onOpenAdmin }: Prop
               type="submit"
               className="rounded-lg bg-emerald-700 px-4 py-1.5 font-semibold text-white hover:bg-emerald-800"
             >
-              Add Student
+              Add Learner
             </button>
           </div>
         </form>

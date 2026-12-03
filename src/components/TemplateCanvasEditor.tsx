@@ -24,6 +24,7 @@ import {
   type TextElement,
 } from '../types/template';
 import { api } from '../lib/api';
+import { useBeforeUnload } from '../lib/useBeforeUnload';
 
 const PX_PER_MM = 5;
 
@@ -243,6 +244,8 @@ export function TemplateCanvasEditor({ template, onSave, onCancel }: Props) {
 
   const currentSide = side === 'front' ? draft.front : draft.back;
   const selectedEl = currentSide.elements.find((e) => e.id === selectedId) ?? null;
+  const isDirty = !saving && JSON.stringify(draft) !== JSON.stringify(template);
+  useBeforeUnload(isDirty);
 
   useEffect(() => {
     const tr = trRef.current;
@@ -315,7 +318,7 @@ export function TemplateCanvasEditor({ template, onSave, onCancel }: Props) {
   const addPhotoSlot = () => {
     addElement({
       id: `photo-${crypto.randomUUID().slice(0, 6)}`,
-      name: 'Student Photo',
+      name: 'Learner Photo',
       type: 'image',
       x: Math.round((draft.widthMm - 26) / 2),
       y: 22,
@@ -479,7 +482,7 @@ export function TemplateCanvasEditor({ template, onSave, onCancel }: Props) {
             className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
             <Type className="h-4 w-4 text-blue-600" />
-            Text / Student Field
+            Text / Learner Field
           </button>
           <button
             type="button"
@@ -487,7 +490,7 @@ export function TemplateCanvasEditor({ template, onSave, onCancel }: Props) {
             className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
             <UserSquare2 className="h-4 w-4 text-emerald-600" />
-            Student Photo Slot
+            Learner Photo Slot
           </button>
           <button
             type="button"
@@ -885,8 +888,8 @@ export function TemplateCanvasEditor({ template, onSave, onCancel }: Props) {
                     }
                     className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-xs"
                   >
-                    <option value="lrn">Student LRN</option>
-                    <option value="full_name">Student Full Name</option>
+                    <option value="lrn">Learner LRN</option>
+                    <option value="full_name">Learner Full Name</option>
                   </select>
                 </label>
               )}

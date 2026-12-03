@@ -122,7 +122,7 @@ export const BNHS_DEFAULT_TEMPLATE: IdTemplate = {
       },
       {
         id: 'bnhs-photo',
-        name: 'Student Photo',
+        name: 'Learner Photo',
         type: 'image',
         x: 13.5,
         y: 26,
@@ -135,7 +135,7 @@ export const BNHS_DEFAULT_TEMPLATE: IdTemplate = {
       },
       {
         id: 'bnhs-name',
-        name: 'Student Full Name',
+        name: 'Learner Full Name',
         type: 'text',
         x: 3,
         y: 57,
@@ -460,7 +460,7 @@ export const BUILTIN_SAMPLE_TEMPLATES: IdTemplate[] = [
   {
     id: 'sample-deped-classic-portrait',
     name: 'DepEd Classic Blue & Gold (Portrait)',
-    description: 'Standard 54×86 mm vertical student ID with header banner, photo slot, LRN, and emergency back.',
+    description: 'Standard 54×86 mm vertical learner ID with header banner, photo slot, LRN, and emergency back.',
     orientation: 'portrait',
     widthMm: 54,
     heightMm: 86,
@@ -536,7 +536,7 @@ export const BUILTIN_SAMPLE_TEMPLATES: IdTemplate[] = [
         },
         {
           id: 'student-photo',
-          name: 'Student Photo',
+          name: 'Learner Photo',
           type: 'image',
           x: 13.5,
           y: 25,
@@ -549,7 +549,7 @@ export const BUILTIN_SAMPLE_TEMPLATES: IdTemplate[] = [
         },
         {
           id: 'student-name',
-          name: 'Student Full Name',
+          name: 'Learner Full Name',
           type: 'text',
           x: 3,
           y: 58.5,
@@ -838,7 +838,7 @@ export const BUILTIN_SAMPLE_TEMPLATES: IdTemplate[] = [
         },
         {
           id: 'l-photo',
-          name: 'Student Photo',
+          name: 'Learner Photo',
           type: 'image',
           x: 4,
           y: 16,

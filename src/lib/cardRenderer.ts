@@ -226,7 +226,7 @@ async function renderQr(
 ) {
   const value =
     el.binding === 'full_name'
-      ? resolveStudentField(student, 'full_name', 'SAMPLE STUDENT')
+      ? resolveStudentField(student, 'full_name', 'SAMPLE LEARNER')
       : student
         ? student.lrn.trim() || formatStudentDisplayName(student) || 'NO-LRN'
         : '123456789012';
