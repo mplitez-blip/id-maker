@@ -197,6 +197,7 @@ function CanvasImageNode({
       width={el.width * PX_PER_MM}
       height={el.height * PX_PER_MM}
       cornerRadius={(el.cornerRadius ?? 0) * PX_PER_MM}
+      opacity={el.opacity ?? 1}
       draggable
       onClick={onSelect}
       onTap={onSelect}
