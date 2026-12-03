@@ -17,7 +17,7 @@
     {
       "binding": "DB",
       "database_name": "deped-id-maker-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "1007050b-c7c7-4012-9930-aeb21c486d77",
       "migrations_dir": "migrations"
     }
   ],

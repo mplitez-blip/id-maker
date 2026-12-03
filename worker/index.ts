@@ -24,19 +24,20 @@ type Variables = {
 
 const app = new Hono<{ Bindings: Bindings; Variables: Variables }>();
 
-function getSessionSecret(env: Bindings): string {
-  return env.SESSION_SECRET || 'dev-only-fallback-secret-change-in-prod';
+function getSessionSecret(env: Bindings): string | null {
+  return env.SESSION_SECRET || null;
 }
 
-function getAdminPassword(env: Bindings): string {
-  return env.ADMIN_PASSWORD || 'deped-admin-2026';
+function getAdminPassword(env: Bindings): string | null {
+  return env.ADMIN_PASSWORD || null;
 }
 
 // Attach verified session to context
 app.use('/api/*', async (c, next) => {
+  const secret = getSessionSecret(c.env);
   const token = getCookie(c, getCookieName());
-  if (token) {
-    const payload = await verifySessionToken(token, getSessionSecret(c.env));
+  if (token && secret) {
+    const payload = await verifySessionToken(token, secret);
     c.set('session', payload);
   } else {
     c.set('session', null);
@@ -60,9 +61,15 @@ app.get('/api/auth/me', (c) => {
 });
 
 app.post('/api/auth/admin-login', async (c) => {
+  const adminPassword = getAdminPassword(c.env);
+  const secret = getSessionSecret(c.env);
+  if (!adminPassword || !secret) {
+    return c.json({ error: 'Server secrets not configured. Set ADMIN_PASSWORD and SESSION_SECRET.' }, 503);
+  }
+
   const body = await c.req.json<{ password?: string }>().catch(() => ({} as { password?: string }));
   const password = body.password ?? '';
-  const valid = await timingSafeEqualStrings(password, getAdminPassword(c.env));
+  const valid = await timingSafeEqualStrings(password, adminPassword);
   if (!valid) {
     return c.json({ error: 'Invalid admin password' }, 401);
   }
@@ -71,7 +78,7 @@ app.post('/api/auth/admin-login', async (c) => {
     role: 'admin',
     exp: Date.now() + 1000 * 60 * 60 * 12, // 12 hours
   };
-  const token = await signSessionToken(payload, getSessionSecret(c.env));
+  const token = await signSessionToken(payload, secret);
   setCookie(c, getCookieName(), token, {
     httpOnly: true,
     sameSite: 'Lax',
@@ -84,6 +91,11 @@ app.post('/api/auth/admin-login', async (c) => {
 });
 
 app.post('/api/auth/teacher-session', async (c) => {
+  const secret = getSessionSecret(c.env);
+  if (!secret) {
+    return c.json({ error: 'Server SESSION_SECRET not configured.' }, 503);
+  }
+
   const body = await c.req.json<{ code?: string }>().catch(() => ({} as { code?: string }));
   const code = (body.code ?? '').trim().toUpperCase();
   if (!code) {
@@ -115,7 +127,7 @@ app.post('/api/auth/teacher-session', async (c) => {
     schoolYear: row.school_year,
     exp: Date.now() + 1000 * 60 * 60 * 8, // 8 hours
   };
-  const token = await signSessionToken(payload, getSessionSecret(c.env));
+  const token = await signSessionToken(payload, secret);
   setCookie(c, getCookieName(), token, {
     httpOnly: true,
     sameSite: 'Lax',
