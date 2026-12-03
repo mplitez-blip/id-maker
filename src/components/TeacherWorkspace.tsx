@@ -472,7 +472,7 @@ export function TeacherWorkspace({ schoolYear = '2026-2027', onOpenAdmin }: Prop
             </p>
             <p className="text-xs text-slate-500">
               Filenames like <code>LAST NAME, FIRST NAME M.I..jpg</code> (e.g.{' '}
-              <code>BAJON, PRINCE KENNETH R..jpg</code>) or LRN are auto-matched to your SF1 roster.
+              <code>DELA CRUZ, JUAN P.jpg</code>) or LRN are auto-matched to your SF1 roster.
             </p>
             <input
               ref={folderInputRef}
