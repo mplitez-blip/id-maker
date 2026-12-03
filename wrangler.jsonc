@@ -28,6 +28,6 @@
     }
   ],
   "vars": {
-    "APP_NAME": "DepEd Learner ID Maker"
+    "APP_NAME": "School ID Generator"
   }
 }

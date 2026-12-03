@@ -59,13 +59,19 @@ export function App() {
     );
   }
 
-  if (view === 'admin' && auth.authenticated && auth.role === 'admin') {
-    return <AdminDashboard onLogout={handleAdminExit} />;
-  }
-
   return (
-    <>
-      <TeacherWorkspace onOpenAdmin={handleOpenAdmin} />
+    <div className="flex min-h-screen flex-col">
+      <main className="flex-1">
+        {view === 'admin' && auth.authenticated && auth.role === 'admin' ? (
+          <AdminDashboard onLogout={handleAdminExit} />
+        ) : (
+          <TeacherWorkspace onOpenAdmin={handleOpenAdmin} />
+        )}
+      </main>
+
+      <footer className="border-t border-slate-200 bg-white py-3 text-center text-xs text-slate-500">
+        &copy; 2026 School ID Generator | Sir Manny
+      </footer>
 
       <dialog
         ref={loginDialogRef}
@@ -120,7 +126,7 @@ export function App() {
           </div>
         </form>
       </dialog>
-    </>
+    </div>
   );
 }
 
