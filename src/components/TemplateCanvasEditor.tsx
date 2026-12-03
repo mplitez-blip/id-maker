@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Stage, Layer, Rect, Text, Image as KonvaImage, Transformer } from 'react-konva';
 import type Konva from 'konva';
+import QRCode from 'qrcode';
 import {
   ArrowDown,
   ArrowUp,
@@ -40,6 +41,86 @@ function useKonvaImg(src?: string): HTMLImageElement | null {
     image.src = src;
   }, [src]);
   return img;
+}
+
+function CanvasQrNode({
+  el,
+  onSelect,
+  onChange,
+}: {
+  el: QrElement;
+  onSelect: () => void;
+  onChange: (patch: Partial<QrElement>) => void;
+}) {
+  const [qrUrl, setQrUrl] = useState<string>('');
+  useEffect(() => {
+    let active = true;
+    const sample = el.binding === 'full_name' ? 'JUAN M. DELA CRUZ' : '123456789012';
+    QRCode.toDataURL(sample, {
+      width: 160,
+      margin: 1,
+      color: { dark: el.fgColor || '#0F172A', light: el.bgColor || '#FFFFFF' },
+    }).then((url) => {
+      if (active) setQrUrl(url);
+    });
+    return () => {
+      active = false;
+    };
+  }, [el.binding, el.fgColor, el.bgColor]);
+
+  const img = useKonvaImg(qrUrl);
+
+  if (!img) {
+    return (
+      <Rect
+        id={el.id}
+        x={el.x * PX_PER_MM}
+        y={el.y * PX_PER_MM}
+        width={el.width * PX_PER_MM}
+        height={el.height * PX_PER_MM}
+        fill={el.bgColor || '#FFFFFF'}
+        stroke="#0F172A"
+        strokeWidth={1}
+        draggable
+        onClick={onSelect}
+        onTap={onSelect}
+      />
+    );
+  }
+
+  return (
+    <KonvaImage
+      id={el.id}
+      image={img}
+      x={el.x * PX_PER_MM}
+      y={el.y * PX_PER_MM}
+      width={el.width * PX_PER_MM}
+      height={el.height * PX_PER_MM}
+      draggable
+      onClick={onSelect}
+      onTap={onSelect}
+      onDragEnd={(e) =>
+        onChange({
+          x: Number((e.target.x() / PX_PER_MM).toFixed(1)),
+          y: Number((e.target.y() / PX_PER_MM).toFixed(1)),
+        })
+      }
+      onTransformEnd={(e) => {
+        const node = e.target;
+        const scaleX = node.scaleX();
+        const scaleY = node.scaleY();
+        node.scaleX(1);
+        node.scaleY(1);
+        const side = Math.max(8, Number(((Math.max(node.width() * scaleX, node.height() * scaleY)) / PX_PER_MM).toFixed(1)));
+        onChange({
+          x: Number((node.x() / PX_PER_MM).toFixed(1)),
+          y: Number((node.y() / PX_PER_MM).toFixed(1)),
+          width: side,
+          height: side,
+        });
+      }}
+    />
+  );
 }
 
 function CanvasImageNode({
@@ -572,38 +653,12 @@ export function TemplateCanvasEditor({ template, onSave, onCancel }: Props) {
                   }
                   if (el.type === 'qrcode') {
                     return (
-                      <React.Fragment key={el.id}>
-                        <Rect
-                          id={el.id}
-                          x={el.x * PX_PER_MM}
-                          y={el.y * PX_PER_MM}
-                          width={el.width * PX_PER_MM}
-                          height={el.height * PX_PER_MM}
-                          fill={el.bgColor}
-                          stroke="#0F172A"
-                          strokeWidth={1}
-                          draggable
-                          onClick={() => setSelectedId(el.id)}
-                          onTap={() => setSelectedId(el.id)}
-                          onDragEnd={(e) =>
-                            patchElement(el.id, {
-                              x: Number((e.target.x() / PX_PER_MM).toFixed(1)),
-                              y: Number((e.target.y() / PX_PER_MM).toFixed(1)),
-                            })
-                          }
-                        />
-                        <Text
-                          x={el.x * PX_PER_MM}
-                          y={el.y * PX_PER_MM + (el.height * PX_PER_MM) / 2 - 6}
-                          width={el.width * PX_PER_MM}
-                          text="QR (LRN)"
-                          fontSize={9}
-                          fontStyle="bold"
-                          fill="#0F172A"
-                          align="center"
-                          listening={false}
-                        />
-                      </React.Fragment>
+                      <CanvasQrNode
+                        key={el.id}
+                        el={el}
+                        onSelect={() => setSelectedId(el.id)}
+                        onChange={(patch) => patchElement(el.id, patch)}
+                      />
                     );
                   }
                   return null;

@@ -227,7 +227,9 @@ async function renderQr(
   const value =
     el.binding === 'full_name'
       ? resolveStudentField(student, 'full_name', 'SAMPLE STUDENT')
-      : student?.lrn || '123456789012';
+      : student
+        ? student.lrn.trim() || formatStudentDisplayName(student) || 'NO-LRN'
+        : '123456789012';
 
   const x = el.x * pxPerMm;
   const y = el.y * pxPerMm;
@@ -235,7 +237,7 @@ async function renderQr(
   const h = el.height * pxPerMm;
 
   const dataUrl = await QRCode.toDataURL(value, {
-    width: Math.max(120, Math.round(Math.max(w, h))),
+    width: Math.max(160, Math.round(Math.max(w, h))),
     margin: 1,
     color: { dark: el.fgColor || '#000000', light: el.bgColor || '#FFFFFF' },
   });
